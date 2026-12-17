@@ -51,7 +51,7 @@ footer{padding:10px 0 40px;color:var(--soft);font-size:14px}
 
 <div class="tabs" id="tabs" role="group" aria-label="Elegir imagen"></div>
 <div class="view" id="view"></div>
-<div class="cap"><span id="desc"></span><a id="orig" href="#" target="_blank" rel="noopener">Abrir en la fuente</a></div>
+<div class="cap"><span id="desc"></span><span><a id="anim" href="#" target="_blank" rel="noopener">Ver animación de las últimas horas</a> · <a id="orig" href="#" target="_blank" rel="noopener">Abrir en la fuente</a></span></div>
 
 <section>
 <h2>Cómo leer las imágenes</h2>
@@ -82,14 +82,15 @@ footer{padding:10px 0 40px;color:var(--soft);font-size:14px}
 
 <script>
 {
-const cdn = p => `https://cdn.star.nesdis.noaa.gov/GOES19/${p}/latest.jpg`;
+const base = p => `https://cdn.star.nesdis.noaa.gov/GOES19/${p}`;
+const gif = p => { const [, , sec, b] = p.split("/"); return `${base(p)}/GOES19-${sec.toUpperCase()}-${b}-900x540.gif`; };
 const star = b => `https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=nsa&band=${b}&length=24`;
 const windy = o => `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=5&overlay=${o}&product=ecmwf&level=surface&lat=-6.5&lon=-78.5`;
 const views = [
-  {id:"ir", t:"Infrarrojo", kind:"img", src:cdn("ABI/SECTOR/nsa/13"), link:star("13"), d:"GOES-19, banda 13 · topes de nube fríos = tormentas"},
-  {id:"tormentas", t:"Formación de tormentas", kind:"img", src:cdn("ABI/SECTOR/nsa/Sandwich"), link:star("Sandwich"), d:"GOES-19, Sandwich RGB · solo de día"},
-  {id:"rayos", t:"Rayos", kind:"img", src:cdn("GLM/SECTOR/nsa/EXTENT3"), link:star("GLM"), d:"GOES-19, sensor de rayos GLM sobre color real"},
-  {id:"color", t:"Color real", kind:"img", src:cdn("ABI/SECTOR/nsa/GEOCOLOR"), link:star("GEOCOLOR"), d:"GOES-19, GeoColor · nubes de día y luces de noche"},
+  {id:"ir", t:"Infrarrojo", kind:"img", src:"ABI/SECTOR/nsa/13", link:star("13"), d:"GOES-19, banda 13 · topes de nube fríos = tormentas"},
+  {id:"tormentas", t:"Formación de tormentas", kind:"img", src:"ABI/SECTOR/nsa/Sandwich", link:star("Sandwich"), d:"GOES-19, Sandwich RGB · solo de día"},
+  {id:"rayos", t:"Rayos", kind:"img", src:"GLM/SECTOR/nsa/EXTENT3", link:star("EXTENT3"), d:"GOES-19, sensor de rayos GLM sobre color real"},
+  {id:"color", t:"Color real", kind:"img", src:"ABI/SECTOR/nsa/GEOCOLOR", link:star("GEOCOLOR"), d:"GOES-19, GeoColor · nubes de día y luces de noche"},
   {id:"lluvia", t:"Lluvia (pronóstico)", kind:"frame", src:windy("rain"), link:"https://www.windy.com/-Rain-thunder-rain?rain,-6.5,-78.5,5", d:"Windy, modelo ECMWF · lluvia hora a hora"},
   {id:"tormentas-windy", t:"Tormentas (pronóstico)", kind:"frame", src:windy("thunder"), link:"https://www.windy.com/-Thunderstorms-thunder?thunder,-6.5,-78.5,5", d:"Windy, modelo ECMWF · probabilidad de tormentas"}
 ];
@@ -102,7 +103,7 @@ function show(v) {
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.id === v.id);
   const bust = Math.floor(Date.now() / 600000);
   $("view").innerHTML = v.kind === "img"
-    ? `<img src="${esc(v.src)}?t=${bust}" alt="${esc(v.t)}: ${esc(v.d)}">`
+    ? `<img src="${esc(base(v.src))}/1800x1080.jpg?t=${bust}" srcset="${esc(base(v.src))}/900x540.jpg?t=${bust} 900w, ${esc(base(v.src))}/1800x1080.jpg?t=${bust} 1800w" sizes="(max-width: 900px) 100vw, 1240px" width="1800" height="1080" alt="${esc(v.t)}: ${esc(v.d)}">`
     : `<iframe src="${esc(v.src)}" title="${esc(v.t)}" loading="lazy"></iframe>`;
   const img = $("view").querySelector("img");
   if (img) img.addEventListener("error", () => {
@@ -110,6 +111,8 @@ function show(v) {
   });
   $("desc").textContent = v.d;
   $("orig").href = v.link;
+  $("anim").hidden = v.kind !== "img";
+  if (v.kind === "img") $("anim").href = gif(v.src);
   history.replaceState(null, "", "#" + v.id);
 }
 $("tabs").innerHTML = views.map(v => `<button type="button" data-id="${v.id}">${esc(v.t)}</button>`).join("");
