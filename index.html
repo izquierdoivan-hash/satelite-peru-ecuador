@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satélite en vivo: Perú y Ecuador</title>
+<meta name="description" content="Imágenes del satélite GOES-19 y mapas de lluvia y tormentas sobre Perú y Ecuador, actualizados solos cada 10 minutos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#101418);--panel:light-dark(#fff,#1a2026);--ink:light-dark(#111,#e9eef2);--soft:light-dark(#4a545d,#9fabb5);--line:light-dark(#b9c2ca,#2c353d);--red:#e8251a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}
+h2{font-size:24px;margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:24px 0 14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header p{color:var(--soft);margin:8px 0 0;max-width:64ch}
+.clock{font-size:14px;color:var(--soft);text-align:right}
+.clock b{display:block;color:var(--ink);font-size:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.view{background:#0b1d2a;border-radius:6px;overflow:hidden}
+.view img{display:block;width:100%;height:auto;min-height:240px;background:#0b1d2a}
+.view iframe{display:block;width:100%;height:min(70vh,640px);border:0}
+.cap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:10px 4px 0;font-size:14px;color:var(--soft)}
+.fail{padding:40px 20px;color:#e9eef2;text-align:center}
+section{padding:26px 0}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.read>div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.read h3{margin:0 0 6px;font-size:17px}
+.read p{margin:0;font-size:15px}
+ul.links{columns:2 260px;padding-left:18px;margin:0}
+ul.links li{margin:0 0 8px;break-inside:avoid}
+footer{padding:10px 0 40px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>Satélite en vivo: Perú y Ecuador</h1>
+<p>Imágenes del satélite GOES-19 de la NOAA y mapas de lluvia y tormentas durante El Niño 2026-2027. La página se recarga sola cada 10 minutos.</p>
+</div>
+<div class="clock">Hora en Lima<b id="hora">—</b><span id="recarga"></span></div>
+</header>
+
+<div class="tabs" id="tabs" role="group" aria-label="Elegir imagen"></div>
+<div class="view" id="view"></div>
+<div class="cap"><span id="desc"></span><a id="orig" href="#" target="_blank" rel="noopener">Abrir en la fuente</a></div>
+
+<section>
+<h2>Cómo leer las imágenes</h2>
+<div class="read">
+<div><h3>Infrarrojo (banda 13)</h3><p>Muestra la temperatura del tope de las nubes. Los colores rojos y negros son topes por debajo de −60 °C: tormentas fuertes, activas o en formación.</p></div>
+<div><h3>Formación de tormentas (Sandwich)</h3><p>Las torres que crecen se ven como burbujas texturadas de colores fríos sobre fondo gris. De noche esta imagen no sirve: usa el infrarrojo.</p></div>
+<div><h3>Rayos (GLM)</h3><p>Destellos contados desde el espacio en los últimos minutos, sobre el color real. Una mancha que crece rápido marca la tormenta más activa.</p></div>
+<div><h3>Lluvia y tormentas (Windy)</h3><p>Pronóstico de modelo hora a hora, no lluvia medida. Para lo medido están las estaciones y los avisos del Senamhi.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Avisos oficiales y otros visores</h2>
+<ul class="links">
+<li><a href="https://www.senamhi.gob.pe/?p=aviso-meteorologico" target="_blank" rel="noopener">Senamhi · avisos meteorológicos</a></li>
+<li><a href="https://enfen.imarpe.gob.pe/comunicados/" target="_blank" rel="noopener">ENFEN · comunicados</a></li>
+<li><a href="https://www.dhn.mil.pe/" target="_blank" rel="noopener">DHN · avisos de oleaje</a></li>
+<li><a href="https://www.inamhi.gob.ec/" target="_blank" rel="noopener">INAMHI · Ecuador</a></li>
+<li><a href="https://www.star.nesdis.noaa.gov/GOES/sector.php?sat=G19&amp;sector=nsa" target="_blank" rel="noopener">NOAA · GOES-19, norte de Sudamérica (animaciones)</a></li>
+<li><a href="https://rammb-slider.cira.colostate.edu/?sat=goes-19&amp;sec=full_disk&amp;p%5B0%5D=geocolor" target="_blank" rel="noopener">RAMMB SLIDER · visor con zoom</a></li>
+<li><a href="https://zoom.earth/maps/precipitation/#view=-6,-78,5z" target="_blank" rel="noopener">Zoom Earth · precipitación</a></li>
+<li><a href="https://map.blitzortung.org/#5/-6/-78" target="_blank" rel="noopener">Blitzortung · rayos (pocas antenas en el Perú)</a></li>
+</ul>
+</section>
+
+<footer>Imágenes: NOAA/NESDIS STAR (GOES-19, sector norte de Sudamérica) y Windy.com. Proyecto «Fenómeno El Niño 2026-2027» · Iván Izquierdo Elliot.</footer>
+</div>
+
+<script>
+{
+const cdn = p => `https://cdn.star.nesdis.noaa.gov/GOES19/${p}/latest.jpg`;
+const star = b => `https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=nsa&band=${b}&length=24`;
+const windy = o => `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=5&overlay=${o}&product=ecmwf&level=surface&lat=-6.5&lon=-78.5`;
+const views = [
+  {id:"ir", t:"Infrarrojo", kind:"img", src:cdn("ABI/SECTOR/nsa/13"), link:star("13"), d:"GOES-19, banda 13 · topes de nube fríos = tormentas"},
+  {id:"tormentas", t:"Formación de tormentas", kind:"img", src:cdn("ABI/SECTOR/nsa/Sandwich"), link:star("Sandwich"), d:"GOES-19, Sandwich RGB · solo de día"},
+  {id:"rayos", t:"Rayos", kind:"img", src:cdn("GLM/SECTOR/nsa/EXTENT3"), link:star("GLM"), d:"GOES-19, sensor de rayos GLM sobre color real"},
+  {id:"color", t:"Color real", kind:"img", src:cdn("ABI/SECTOR/nsa/GEOCOLOR"), link:star("GEOCOLOR"), d:"GOES-19, GeoColor · nubes de día y luces de noche"},
+  {id:"lluvia", t:"Lluvia (pronóstico)", kind:"frame", src:windy("rain"), link:"https://www.windy.com/-Rain-thunder-rain?rain,-6.5,-78.5,5", d:"Windy, modelo ECMWF · lluvia hora a hora"},
+  {id:"tormentas-windy", t:"Tormentas (pronóstico)", kind:"frame", src:windy("thunder"), link:"https://www.windy.com/-Thunderstorms-thunder?thunder,-6.5,-78.5,5", d:"Windy, modelo ECMWF · probabilidad de tormentas"}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur = views.find(v => v.id === location.hash.slice(1)) || views[0];
+
+function show(v) {
+  cur = v;
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.id === v.id);
+  const bust = Math.floor(Date.now() / 600000);
+  $("view").innerHTML = v.kind === "img"
+    ? `<img src="${esc(v.src)}?t=${bust}" alt="${esc(v.t)}: ${esc(v.d)}">`
+    : `<iframe src="${esc(v.src)}" title="${esc(v.t)}" loading="lazy"></iframe>`;
+  const img = $("view").querySelector("img");
+  if (img) img.addEventListener("error", () => {
+    $("view").innerHTML = `<div class="fail">La imagen no cargó. <a href="${esc(v.link)}" target="_blank" rel="noopener">Ábrela en la página de la NOAA</a>.</div>`;
+  });
+  $("desc").textContent = v.d;
+  $("orig").href = v.link;
+  history.replaceState(null, "", "#" + v.id);
+}
+$("tabs").innerHTML = views.map(v => `<button type="button" data-id="${v.id}">${esc(v.t)}</button>`).join("");
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(views.find(v => v.id === b.dataset.id)); });
+show(cur);
+
+const fmt = new Intl.DateTimeFormat("es-PE", {timeZone:"America/Lima", hour:"2-digit", minute:"2-digit", day:"numeric", month:"short"});
+let last = Date.now();
+function tick() {
+  $("hora").textContent = fmt.format(new Date());
+  const left = 10 - Math.floor((Date.now() - last) / 60000);
+  $("recarga").textContent = `Imagen nueva en ${Math.max(left, 0)} min`;
+  if (Date.now() - last >= 600000) { last = Date.now(); if (cur.kind === "img") show(cur); }
+}
+tick();
+setInterval(tick, 30000);
+}
+</script>
+</body>
+</html>
