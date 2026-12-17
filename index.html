@@ -26,6 +26,10 @@ header p{color:var(--soft);margin:8px 0 0;max-width:64ch}
 .tabs button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .view{background:#0b1d2a;border-radius:6px;overflow:hidden}
 .view img{display:block;width:100%;height:auto;min-height:240px;background:#0b1d2a}
+.crop{position:relative;aspect-ratio:900/420;overflow:hidden}
+.crop img{position:absolute;top:0;left:-16.667%;width:200%;max-width:none;min-height:0}
+.zona{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--soft)}
+.zona button{min-height:40px;font-weight:500}
 .view iframe{display:block;width:100%;height:min(70vh,640px);border:0}
 .cap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:10px 4px 0;font-size:14px;color:var(--soft)}
 .fail{padding:40px 20px;color:#e9eef2;text-align:center}
@@ -50,6 +54,7 @@ footer{padding:10px 0 40px;color:var(--soft);font-size:14px}
 </header>
 
 <div class="tabs" id="tabs" role="group" aria-label="Elegir imagen"></div>
+<div class="tabs zona" id="zonas" role="group" aria-label="Elegir zona">Zona: <button type="button" data-z="norte">Norte y centro</button><button type="button" data-z="sur">Sur del Perú</button></div>
 <div class="view" id="view"></div>
 <div class="cap"><span id="desc"></span><span><a id="anim" href="#" target="_blank" rel="noopener">Ver animación de las últimas horas</a> · <a id="orig" href="#" target="_blank" rel="noopener">Abrir en la fuente</a></span></div>
 
@@ -84,38 +89,48 @@ footer{padding:10px 0 40px;color:var(--soft);font-size:14px}
 {
 const base = p => `https://cdn.star.nesdis.noaa.gov/GOES19/${p}`;
 const gif = p => { const [, , sec, b] = p.split("/"); return `${base(p)}/GOES19-${sec.toUpperCase()}-${b}-900x540.gif`; };
-const star = b => `https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=nsa&band=${b}&length=24`;
+const star = (b, sec = "nsa") => `https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=${sec}&band=${b}&length=24`;
 const windy = o => `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=5&overlay=${o}&product=ecmwf&level=surface&lat=-6.5&lon=-78.5`;
 const views = [
-  {id:"ir", t:"Infrarrojo", kind:"img", src:"ABI/SECTOR/nsa/13", link:star("13"), d:"GOES-19, banda 13 · topes de nube fríos = tormentas"},
-  {id:"tormentas", t:"Formación de tormentas", kind:"img", src:"ABI/SECTOR/nsa/Sandwich", link:star("Sandwich"), d:"GOES-19, Sandwich RGB · solo de día"},
-  {id:"rayos", t:"Rayos", kind:"img", src:"GLM/SECTOR/nsa/EXTENT3", link:star("EXTENT3"), d:"GOES-19, sensor de rayos GLM sobre color real"},
-  {id:"color", t:"Color real", kind:"img", src:"ABI/SECTOR/nsa/GEOCOLOR", link:star("GEOCOLOR"), d:"GOES-19, GeoColor · nubes de día y luces de noche"},
+  {id:"ir", t:"Infrarrojo", kind:"img", src:"ABI/SECTOR/nsa/13", b:"13", d:"GOES-19, banda 13 · topes de nube fríos = tormentas"},
+  {id:"tormentas", t:"Formación de tormentas", kind:"img", src:"ABI/SECTOR/nsa/Sandwich", b:"Sandwich", d:"GOES-19, Sandwich RGB · solo de día"},
+  {id:"rayos", t:"Rayos", kind:"img", src:"GLM/SECTOR/nsa/EXTENT3", b:"EXTENT3", d:"GOES-19, sensor de rayos GLM sobre color real"},
+  {id:"color", t:"Color real", kind:"img", src:"ABI/SECTOR/nsa/GEOCOLOR", b:"GEOCOLOR", d:"GOES-19, GeoColor · nubes de día y luces de noche"},
   {id:"lluvia", t:"Lluvia (pronóstico)", kind:"frame", src:windy("rain"), link:"https://www.windy.com/-Rain-thunder-rain?rain,-6.5,-78.5,5", d:"Windy, modelo ECMWF · lluvia hora a hora"},
   {id:"tormentas-windy", t:"Tormentas (pronóstico)", kind:"frame", src:windy("thunder"), link:"https://www.windy.com/-Thunderstorms-thunder?thunder,-6.5,-78.5,5", d:"Windy, modelo ECMWF · probabilidad de tormentas"}
 ];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cur = views.find(v => v.id === location.hash.slice(1)) || views[0];
+const h0 = location.hash.slice(1).replace(/-sur$/, "");
+let zona = location.hash.endsWith("-sur") ? "sur" : "norte";
+let cur = views.find(v => v.id === h0) || views[0];
 
 function show(v) {
   cur = v;
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.id === v.id);
+  for (const b of $("zonas").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.z === zona);
+  $("zonas").hidden = v.kind !== "img";
+  const sur = v.kind === "img" && zona === "sur", sec = sur ? "ssa" : "nsa";
+  const path = v.kind === "img" ? v.src.replace("/nsa/", `/${sec}/`) : "";
+  const link = v.kind === "img" ? star(v.b, sec) : v.link;
   const bust = Math.floor(Date.now() / 600000);
-  $("view").innerHTML = v.kind === "img"
-    ? `<img src="${esc(base(v.src))}/1800x1080.jpg?t=${bust}" srcset="${esc(base(v.src))}/900x540.jpg?t=${bust} 900w, ${esc(base(v.src))}/1800x1080.jpg?t=${bust} 1800w" sizes="(max-width: 900px) 100vw, 1240px" width="1800" height="1080" alt="${esc(v.t)}: ${esc(v.d)}">`
-    : `<iframe src="${esc(v.src)}" title="${esc(v.t)}" loading="lazy"></iframe>`;
+  $("view").innerHTML = v.kind !== "img" ? `<iframe src="${esc(v.src)}" title="${esc(v.t)}" loading="lazy"></iframe>`
+    : sur
+    ? `<div class="crop"><img src="${esc(base(path))}/1800x1080.jpg?t=${bust}" alt="${esc(v.t)}, sur del Perú: ${esc(v.d)}"></div>`
+    : `<img src="${esc(base(path))}/1800x1080.jpg?t=${bust}" srcset="${esc(base(path))}/900x540.jpg?t=${bust} 900w, ${esc(base(path))}/1800x1080.jpg?t=${bust} 1800w" sizes="(max-width: 900px) 100vw, 1240px" width="1800" height="1080" alt="${esc(v.t)}: ${esc(v.d)}">`
+
   const img = $("view").querySelector("img");
   if (img) img.addEventListener("error", () => {
-    $("view").innerHTML = `<div class="fail">La imagen no cargó. <a href="${esc(v.link)}" target="_blank" rel="noopener">Ábrela en la página de la NOAA</a>.</div>`;
+    $("view").innerHTML = `<div class="fail">La imagen no cargó. <a href="${esc(link)}" target="_blank" rel="noopener">Ábrela en la página de la NOAA</a>.</div>`;
   });
-  $("desc").textContent = v.d;
-  $("orig").href = v.link;
+  $("desc").textContent = sur ? `${v.d} · sur del Perú (recorte del sector sur de Sudamérica)` : v.d;
+  $("orig").href = link;
   $("anim").hidden = v.kind !== "img";
-  if (v.kind === "img") $("anim").href = gif(v.src);
-  history.replaceState(null, "", "#" + v.id);
+  if (v.kind === "img") $("anim").href = gif(path);
+  history.replaceState(null, "", "#" + v.id + (sur ? "-sur" : ""));
 }
 $("tabs").innerHTML = views.map(v => `<button type="button" data-id="${v.id}">${esc(v.t)}</button>`).join("");
+$("zonas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { zona = b.dataset.z; show(cur); } });
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(views.find(v => v.id === b.dataset.id)); });
 show(cur);
 
