@@ -1,0 +1,24 @@
+name: Actualizar sismos del IGP
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *" # cada 6 horas (UTC)
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/sismos.yml", "sismos/actualizar.py"]
+permissions:
+  contents: write
+concurrency: sismos
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sismos/actualizar.py
+      - name: Guardar si hay cambios
+        run: |
+          git diff --quiet -- sismos/sismos_igp.csv && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sismos del IGP al $(date -u +%F)" -- sismos/sismos_igp.csv
+          git push

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sismos y GPS del Perú</title>
+<meta name="description" content="Mapa de los sismos reportados por el IGP y del movimiento de las estaciones GPS del Perú, con análisis de Lima.">
+<meta name="claude:search" content="Mapa interactivo del Perú con estaciones GPS, sus flechas de velocidad y los sismos reportados por el IGP desde 2012. Se filtra por periodo y magnitud, y se eligen dos estaciones para medir cuánto se acercan o se alejan por año. Debajo, gráficos sobre Lima: corte de la subducción, sismos por año y prueba de precursores. Atlas sísmico, mapa de placas, geodesia.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10181b);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5a6266,#a3adb0);--sea:light-dark(#cfe3ea,#16303a);--land:light-dark(#f8f5ee,#26302f);--peru:light-dark(#fffdf7,#33403e);--edge:light-dark(#8d958f,#6f7d7a);--line:light-dark(#dfe4e4,#2f3b3e);--band:#0c3a46;--s:light-dark(#f47230,#e76624);--i:light-dark(#00b894,#00a888);--p:light-dark(#257de0,#338ced);--hot:light-dark(#b8124f,#ff6f9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);max-width:22ch}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:.6em 0;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+.b{padding:clamp(24px,3.4vw,48px) max(4vw,16px)}.w{max-width:1240px;margin:auto}
+header{background:var(--band);color:#fff}header p{color:#d5e6ea;margin-bottom:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+.ctl label,.pair label{display:grid;font-size:14px;color:var(--mut);gap:3px}
+select{font:16px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);color:var(--ink);max-width:100%}
+.ck{display:flex!important;align-items:center;min-height:44px;color:var(--ink)!important;font-size:15px!important}.ck input{width:20px;height:20px;accent-color:var(--band)}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.g{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+#map{height:min(78vh,720px);min-height:460px;background:var(--sea);font:inherit;z-index:0}
+aside{padding:20px max(2vw,16px);border-left:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pair select{width:100%}
+.big{font:700 clamp(34px,4vw,46px)/1 "Red Hat Display",sans-serif;margin:14px 0 4px}
+.big small{font:400 16px "Red Hat Text",sans-serif;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;padding:10px max(4vw,16px);border-block:1px solid var(--line)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px 44px}
+section svg,aside svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font:13px "Red Hat Text",sans-serif}svg .k{fill:var(--ink)}
+.n{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px 10px 8px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.alt{background:light-dark(#eef4f5,#16232a)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:6px;max-width:260px;display:none;z-index:9}
+.leaflet-tooltip{font:14px/1.35 "Red Hat Text",sans-serif;background:var(--ink);color:var(--bg);border:0;white-space:normal;width:max-content;max-width:240px}.leaflet-tooltip::before{display:none}
+.ciu{background:none!important;color:var(--ink)!important;box-shadow:none!important;font-size:13px!important;padding:0!important;text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.leaflet-control-attribution{font-size:11px!important}.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important}
+ul{padding-left:1.2em;margin:.6em 0;max-width:72ch}li{margin:.35em 0}
+@media(max-width:860px){.g{grid-template-columns:minmax(0,1fr)}aside{border:0}#map{height:62vh}}
+</style></head><body>
+<header class="b"><div class="w"><h1>El Callao y Huancayo se acercan 14 mm cada año</h1>
+<p>Es la compresión que carga la falla frente a Lima. El mapa une las estaciones GPS con los sismos reportados por el IGP. Datos hasta el <span id="corte">27 de diciembre de 2026</span>. <span id="vivo"></span></p></div></header>
+<div class="ctl">
+<label>Periodo<select id="per"><option value="1">Último día</option><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="365">Último año</option><option value="9999">Todo desde 2012</option></select></label>
+<label>Magnitud mínima<select id="mag"><option value="0">Todas</option><option value="4">4 o más</option><option value="5">5 o más</option><option value="6">6 o más</option></select></label>
+<label>Ir a<select id="zona"><option value="peru">Todo el Perú</option><option value="lima" selected>Lima y costa central</option><option value="sur">Costa sur</option></select></label>
+<label class="ck"><input type="checkbox" id="flechas" checked>Flechas GPS</label>
+<label class="ck"><input type="checkbox" id="gr">Grandes sismos (M 7 o más, desde 1970)</label>
+</div>
+<div class="g"><div id="map" role="application" aria-label="Mapa de sismos y estaciones GPS"></div>
+<aside><h2>Movimiento relativo</h2><p class="n">Elige dos estaciones aquí o tócalas en el mapa.</p>
+<div class="pair"><label>Estación A<select id="a"></select></label><label>Estación B<select id="b"></select></label></div>
+<div class="big" id="rate"></div><div id="txt"></div><h3 style="margin-top:18px" id="st"></h3><svg id="ser" height="190" role="img" aria-label="Serie de la distancia entre las dos estaciones"></svg><p class="n" id="sn"></p></aside></div>
+<div class="key"><span id="cnt"></span><span><i style="background:var(--s)"></i>Menos de 60 km de profundidad</span><span><i style="background:var(--i)"></i>60 a 300 km</span><span><i style="background:var(--p)"></i>Más de 300 km</span><span>▲ Estación GPS y su velocidad respecto de Sudamérica</span><span>Línea gruesa: la fosa</span></div>
+
+<section class="b"><div class="w"><h2>Bajo Lima, los sismos dibujan la placa que se hunde</h2>
+<p>Corte perpendicular a la fosa que pasa por Lima, con los sismos del IGP a menos de 80 km del corte y las estaciones GPS a menos de 130 km. La placa de Nazca avanza 61 mm por año hacia Sudamérica. El Callao ya se mueve 23 mm por año tierra adentro, y Huancayo solo 9: esa diferencia es deformación que se acumula.</p>
+<svg id="cor" height="430" role="img" aria-label="Corte de profundidad bajo Lima"></svg></div></section>
+
+<section class="b alt"><div class="w"><h2>¿Hay un patrón? En el espacio sí, en el tiempo no</h2><div class="two" style="margin-top:24px">
+<div><h3>El GPS no se aceleró antes de los sismos</h3><p>Se comparó la velocidad de cada estación en los 180 días previos a cada sismo M 6 o más (a menos de 250 km) con sus periodos tranquilos. Si hubiera aviso, las barras se amontonarían a la derecha. Salen parejas, como manda el azar: 4 de 98 casos pasan el percentil 95, y por azar se esperan 5.</p><svg id="pre" height="230" role="img" aria-label="Distribución de percentiles"></svg></div>
+<div><h3>En Lima se reportan más sismos porque se detecta mejor</h3><p>Los reportes a menos de 150 km de Lima suben, pero los de M 4 o más se mantuvieron entre 14 y 40 por año hasta 2026. Sin réplicas, su ritmo mensual no se distingue del azar (p = 0,91; 2013-2026).</p><svg id="anu" height="230" role="img" aria-label="Sismos por año cerca de Lima"></svg><p class="n"><i style="display:inline-block;width:11px;height:11px;background:var(--p)"></i> M 4 o más &nbsp; <i style="display:inline-block;width:11px;height:11px;background:var(--edge);opacity:.55"></i> Menores de 4</p></div>
+<div><h3>Los sismos grandes devuelven lo acumulado, de golpe</h3><p>Salto horizontal de la estación el día del sismo. En los de 2001, 2007 y 2014 el terreno fue hacia el mar, al revés de su avance normal.</p><div id="sal"></div></div>
+<div><h3>Los sismos diarios casi no liberan energía</h3><p>Estimación propia: los sismos M 4 o más registrados a menos de 150 km de Lima desde 1990 suman cerca del 0,4 % de lo que la falla acumuló en ese tiempo, si está trabada al 50 %. Con ese mismo supuesto, lo acumulado desde 1746 equivale a un sismo de magnitud 8,8, sin descontar los de 1940, 1966, 1974 y 2007. No indica cuándo ocurrirá.</p>
+<p>Coincide en tamaño con el escenario del IGP: una zona trabada de 460 × 150 km frente a la costa central, capaz de un sismo de 8,8 o más. Villegas-Lanza y otros (2016) estiman que uno como el de 1746 se repite cada 305 ± 40 años.</p></div>
+</div></div></section>
+
+<section class="b"><div class="w"><h2>Velocidad de cada estación</h2><p>En mm por año respecto de Sudamérica estable. Diferencias de 1 a 3 mm entre fuentes son normales.</p><div class="scroll"><table id="tab"><thead><tr><th>Estación</th><th class="r">Este</th><th class="r">Norte</th><th>Datos</th><th>Fuente</th></tr></thead><tbody></tbody></table></div></div></section>
+<section class="b alt"><div class="w"><h2>Límites y fuentes</h2><ul>
+<li><b>No hay GPS público reciente en Lima.</b> Las series terminan en 2011 (Ancón, San Lorenzo), 2012 (Jicamarca) y 2018 (Callao). Sirven para la velocidad de fondo, no para vigilar cambios de hoy.</li>
+<li>Los nombres de lugar de varias estaciones se dedujeron de sus coordenadas. Las tres marcadas «tras Pisco 2007» miden el reacomodo posterior a ese sismo, no la velocidad normal.</li>
+<li>La prueba de precursores usa estaciones cercanas entre sí, así que los 98 casos no son del todo independientes. Con datos diarios y promedios de 180 días no se ven señales de minutos u horas.</li>
+<li>Nadie puede predecir la fecha de un sismo. Esta página es de estudio y no reemplaza los avisos del IGP ni del Indeci.</li></ul>
+<p>Sismos: <a href="https://ultimosismo.igp.gob.pe/ultimo-sismo/sismos-reportados">IGP, Censis</a> (<span id="nr">8.659</span> reportes desde 2012), <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS</a> y <a href="https://www.seismicportal.eu/">EMSC</a>. GPS: <a href="https://geodesy.unr.edu/">Nevada Geodetic Laboratory</a> (Blewitt y otros, 2016 y 2018) e <a href="https://doi.org/10.17178/GNSS.products.SouthAmerica_GIPSYX.daily">ISTerre</a> (Socquet y otros, 2023), que procesa las estaciones del IGP; la velocidad de estas últimas es cálculo propio. Fosa: Bird (2003). Costas: Natural Earth. Escenario: <a href="https://repositorio.igp.gob.pe/items/17003672-2941-41e9-a754-e1e83448d757">Tavera y Mamani, IGP</a>; <a href="https://repositorio.igp.gob.pe/handle/IGP/2358">Villegas-Lanza y otros (2016)</a>.</p>
+<p class="n">GNSS products are calculated and provided by the Institut of Sciences de la Terre (ISTerre), belonging to the Institut National des Sciences de l’Univers (INSU/CNRS) and the Observatoire des Sciences de l’Univers de Grenoble (OSUG / Université Grenoble Alpes).</p>
+<p>Iván Izquierdo Elliot · 27 de diciembre de 2026</p></div></section>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),f=(x,d=0)=>{let[a,b]=Math.abs(x).toFixed(d).split('.');a=a.replace(/\B(?=(\d{3})+$)/g,'.');return(x<0&&+x.toFixed(d)?'−':'')+a+(b?','+b:'')},R=Math.PI/180
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
+const col=v=>{const e=document.createElement('i');e.style.color=`var(--${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c}
+const dc=z=>z<60?'s':z<=300?'i':'p'
+const km=(a,b,c,d)=>6371*2*Math.asin(Math.sqrt(Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2))
+const lima=d=>new Date(d-5*36e5),MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')
+const fch=d=>{const x=lima(d);return`${x.getUTCDate()} ${MES[x.getUTCMonth()]} ${x.getUTCFullYear()}, ${String(x.getUTCHours()).padStart(2,0)}:${String(x.getUTCMinutes()).padStart(2,0)}`}
+const tip=(e,h)=>{const t=$('tip');if(!h){t.style.display='none';return}t.innerHTML=h;t.style.display='block';t.style.left=Math.max(6,Math.min(innerWidth-t.offsetWidth-8,e.clientX+12))+'px';t.style.top=Math.max(6,e.clientY-t.offsetHeight-10)+'px'}
+const hov=s=>{s.onpointermove=s.onpointerdown=e=>tip(e,e.target.closest('[data-t]')?.dataset.t);s.onpointerleave=()=>tip()}
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:4,maxZoom:10,attributionControl:false,maxBounds:[[-32,-95],[12,-55]]})
+const Z={peru:[[-18.6,-82.5],[.3,-68.5]],lima:[[-14.6,-79.6],[-10.4,-74.6]],sur:[[-18.8,-77.5],[-13.2,-69.2]]}
+map.fitBounds(Z.lima)
+for(const[i,n]of['base','sis','gps'].entries())map.createPane(n).style.zIndex=[250,420,450][i]
+const rB=L.canvas({pane:'base',padding:.5}),rS=L.canvas({pane:'sis',padding:.3}),rG=L.svg({pane:'gps',padding:.5})
+const J=u=>fetch(u).then(r=>{if(!r.ok)throw u;return r})
+const PUB=location.hostname.endsWith('.github.io'),RAW='https://raw.githubusercontent.com/izquierdoivan-hash/satelite-peru-ecuador/main/sismos/sismos_igp.csv'
+let I=[],Q=[],E=[],G,sel=['CAL3','LHYO'],next=0
+const lb=L.layerGroup().addTo(map),ls=L.layerGroup().addTo(map),lg=L.layerGroup().addTo(map),lc=L.layerGroup().addTo(map)
+let M
+const base=()=>{lb.clearLayers();const c=['peru','land','edge','ink'].map(col)
+for(const p of M)for(const r of p.r)L.polygon(r.map(z=>[z[1],z[0]]),{renderer:rB,pane:'base',interactive:false,color:c[2],weight:p.n=='Peru'?1.4:.7,fillColor:c[p.n=='Peru'?0:1],fillOpacity:1}).addTo(lb)
+L.polyline(G.fosa.map(z=>[z[1],z[0]]),{renderer:rB,pane:'base',interactive:false,color:col('mut'),weight:4,opacity:.75}).addTo(lb)}
+const qt=q=>`<b>M ${f(q.m,1)}</b>, ${f(q.z)} km de profundidad<br>${fch(q.t)} (hora de Lima)<br>${esc(q.r)}`
+const sis=()=>{ls.clearLayers();const fin=Q.at(-1).t,d=+$('per').value*864e5,m0=+$('mag').value,c={s:col('s'),i:col('i'),p:col('p')},bg=col('bg');let n=0
+const V=Q.filter(q=>q.t>fin-d&&q.m>=m0);for(const q of V)L.circleMarker([q.la,q.lo],{renderer:rS,pane:'sis',radius:2.6*1.5**(q.m-3),color:bg,weight:V.length>2500?.3:1,fillColor:c[dc(q.z)],fillOpacity:V.length>2500?.5:.8}).bindTooltip(qt(q)).addTo(ls)
+if($('gr').checked)for(const[a,la,lo,z,m]of G.grandes)L.circleMarker([la,lo],{renderer:rS,pane:'sis',radius:2.6*1.5**(m-3),color:col('hot'),weight:2.5,fillOpacity:0}).bindTooltip(`<b>M ${f(m,1)}</b>, ${a.split('-').reverse().join('/')}<br>${z} km de profundidad (USGS)`).addTo(ls)
+$('cnt').innerHTML=`<b>${f(V.length)}</b> sismos en el mapa`}
+const gps=()=>{lg.clearLayers();const ink=col('ink'),bg=col('bg'),hot=col('hot'),k=2.4*Math.min(2,Math.max(.7,2**((map.getZoom()-6.5)/2)))
+const P=sel.map(i=>E.find(e=>e.id==i));L.polyline(P.map(e=>[e.la,e.lo]),{renderer:rG,pane:'gps',color:hot,weight:2.5,dashArray:'6 5',interactive:false}).addTo(lg)
+for(const e of E){const on=sel.includes(e.id),c=on?hot:ink,p=map.latLngToLayerPoint([e.la,e.lo]),h=esc(`${e.n}: ${f(Math.hypot(e.ve,e.vn),1)} mm por año${e.pos?' (tras Pisco 2007)':''}. Datos ${Math.floor(e.t0)}-${Math.floor(e.t1)}`)
+if($('flechas').checked){const x=e.ve*k,y=-e.vn*k,l=Math.hypot(x,y);if(l>5){const u=x/l,v=y/l,q=p.add([x,y]),g=a=>map.layerPointToLatLng(a),w=[q.subtract([u*8-v*4,v*8+u*4]),q,q.subtract([u*8+v*4,v*8-u*4])]
+for(const[cc,ww]of[[bg,4.5],[c,2]]){L.polyline([[e.la,e.lo],g(q)],{renderer:rG,pane:'gps',color:cc,weight:ww,interactive:false,dashArray:e.pos?'4 4':null}).addTo(lg);L.polyline(w.map(g),{renderer:rG,pane:'gps',color:cc,weight:ww,interactive:false}).addTo(lg)}}}
+L.marker([e.la,e.lo],{pane:'gps',keyboard:false,icon:L.divIcon({className:'',iconSize:[32,32],html:`<svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 9l7 12H9z" style="fill:${c};stroke:${bg};stroke-width:1.5"/></svg>`})}).bindTooltip(h).on('click',()=>{if(sel.includes(e.id))return;sel[next]=e.id;next^=1;pair()}).addTo(lg)}}
+for(const[n,a,o]of[['Lima',-12.05,-77.03],['Trujillo',-8.11,-79.03],['Chimbote',-9.08,-78.58],['Huaraz',-9.53,-77.53],['Huacho',-11.11,-77.6],['Cañete',-13.08,-76.39],['Pisco',-13.71,-76.2],['Ica',-14.07,-75.73],['Arequipa',-16.4,-71.54],['Cusco',-13.53,-71.97],['Tacna',-18.01,-70.25],['Piura',-5.19,-80.63],['Iquitos',-3.75,-73.25],['Huancayo',-12.07,-75.21]])L.tooltip({permanent:true,direction:'bottom',className:'ciu',offset:[0,6],interactive:false}).setLatLng([a,o]).setContent(n).addTo(lc)
+const X=(v,a,b,c,d)=>c+(v-a)/(b-a)*(d-c),T=(x,y,t,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${t}</text>`,H=(x1,x2,y)=>`<path d="M${x1} ${y}H${x2}" stroke="var(--line)"/>`
+const pair=()=>{const[a,b]=sel.map(i=>E.find(e=>e.id==i));$('a').value=a.id;$('b').value=b.id
+let x=(b.lo-a.lo)*Math.cos(a.la*R),y=b.la-a.la,l=Math.hypot(x,y);if(!l)l=1;x/=l;y/=l
+const de=b.ve-a.ve,dn=b.vn-a.vn,r=de*x+dn*y,D=km(a.la,a.lo,b.la,b.lo),lat=Math.abs(-de*y+dn*x)
+$('rate').innerHTML=a==b?'Elige dos distintas':`${f(Math.abs(r),1)} <small>mm por año, ${Math.abs(r)<1.5?'sin cambio claro':r<0?'se acercan':'se alejan'}</small>`
+$('txt').innerHTML=`<p>${esc(a.n)} y ${esc(b.n)} están a ${f(D)} km. Además, una se desliza ${f(lat,1)} mm por año de costado respecto de la otra.${a.pos||b.pos?' Una de ellas mide el reacomodo tras el sismo de Pisco de 2007.':''}</p>`
+const mb=new Map(b.ts.map(z=>[z[0],z])),S=a.ts.filter(z=>mb.has(z[0])).map(z=>{const w=mb.get(z[0]);return[(z[0]+.5)/12,(w[1]-z[1])*x+(w[2]-z[2])*y]}),s=$('ser')
+$('st').textContent=S.length>6?'Cambio de distancia medido (mm)':'';if(S.length<=6){s.innerHTML='';$('sn').textContent=a.ts.length&&b.ts.length?'Estas dos estaciones no midieron a la vez el tiempo suficiente: la cifra compara sus velocidades de fondo.':'La serie de una de ellas no se reproduce aquí por su licencia: la cifra compara sus velocidades de fondo.';return gps()}
+const z0=S[0][1];for(const p of S)p[1]-=z0
+const w=s.clientWidth,h=190,t0=S[0][0],t1=S.at(-1)[0],v=S.map(p=>p[1]);let lo=Math.min(...v),hi=Math.max(...v);const q=(hi-lo||1)*.08;lo-=q;hi+=q
+const px=t=>X(t,t0,t1,44,w-10),py=u=>X(u,lo,hi,h-26,10),st=[1,2,5,10,20,50,100,200,500].find(k=>(hi-lo)/k<=5)||1e3;let o=''
+for(let u=Math.ceil(lo/st)*st;u<=hi;u+=st)o+=H(44,w-10,py(u))+T(38,py(u)+4,f(u),'end')
+const ys=Math.max(1,Math.ceil((t1-t0)/6));for(let t=Math.ceil(t0);t<=t1;t+=ys)o+=T(px(t),h-6,t)
+for(const g of G.grandes){const t=+g[0].slice(0,4)+(+g[0].slice(5,7)-.5)/12;if(t>t0&&t<t1&&(km(a.la,a.lo,g[1],g[2])<10**(g[4]/2-1.3)||km(b.la,b.lo,g[1],g[2])<10**(g[4]/2-1.3)))o+=`<path d="M${px(t)} 10V${h-26}" stroke="var(--hot)" stroke-dasharray="3 3"/>`+T(px(t)+4,20,'M '+f(g[4],1),'start')}
+o+=S.map(p=>`<circle cx="${px(p[0])}" cy="${py(p[1])}" r="2.6" fill="var(--p)"/><circle cx="${px(p[0])}" cy="${py(p[1])}" r="9" fill="transparent" data-t="${MES[Math.floor(p[0]%1*12)]} ${Math.floor(p[0])}: ${f(p[1],1)} mm"/>`).join('')
+s.innerHTML=o;$('sn').textContent='Cada punto es la mediana de un mes. Baja: se acercan. Sube: se alejan.';gps()}
+const corte=()=>{const s=$('cor'),w=s.clientWidth,h=430,az=55.6*R,x0=-260,x1=420,L0=44,px=v=>X(v,x0,x1,L0,w-8),pz=z=>X(z,0,200,150,h-34),pv=v=>X(v,0,30,120,24)
+const pr=(la,lo)=>{const e=(lo+77.05)*111.2*Math.cos(12.05*R),n=(la+12.05)*111.2;return[e*Math.sin(az)+n*Math.cos(az),-e*Math.cos(az)+n*Math.sin(az)]}
+let o='';for(const v of[0,10,20,30])o+=H(L0,w-8,pv(v))+T(38,pv(v)+4,v,'end');o+=T(L0,12,'Velocidad GPS tierra adentro (mm por año)','start','k')
+for(const z of[0,50,100,150,200])o+=H(L0,w-8,pz(z))+T(38,pz(z)+4,z,'end')
+for(const x of[-200,-100,0,100,200,300,400])o+=T(px(x),h-14,x);o+=T(w-8,h,'km desde Lima','end')
+let ft;for(let i=1;i<G.fosa.length;i++){const a=pr(G.fosa[i-1][1],G.fosa[i-1][0]),b=pr(G.fosa[i][1],G.fosa[i][0]);if(a[1]*b[1]<=0&&Math.abs(a[0])<350)ft=a[0]+(b[0]-a[0])*a[1]/(a[1]-b[1])}
+for(const q of Q){const[d,c]=pr(q.la,q.lo);if(Math.abs(c)<80&&d>x0&&d<x1&&q.z<=200)o+=`<circle cx="${px(d).toFixed(1)}" cy="${pz(q.z).toFixed(1)}" r="${(1.5*1.45**(q.m-3)).toFixed(1)}" fill="var(--${dc(q.z)})" opacity=".55" data-t="${esc(qt(q))}"/>`}
+for(const[n,x,a]of[['Fosa',ft,'middle'],['Lima',0,'middle'],['Huancayo',pr(-12.07,-75.21)[0],'middle']])o+=`<path d="M${px(x)} 150v-10" stroke="var(--ink)" stroke-width="2"/>`+T(px(x),136,n,a,'k')
+for(const e of E){const[d,c]=pr(e.la,e.lo);if(Math.abs(c)<130&&d>x0&&d<x1&&!e.pos){const v=e.ve*Math.sin(az)+e.vn*Math.cos(az);o+=`<path d="M${px(d)} ${pv(v)-7}l6 11h-12z" fill="var(--ink)" stroke="var(--bg)" data-t="${esc(e.n)}: ${f(v,1)} mm por año"/>`}}
+o+=T(L0+4,h-40,'Profundidad (km)','start','k');s.innerHTML=o;hov(s)}
+const bars=()=>{let s=$('pre'),w=s.clientWidth,h=230;const P=[7,9,7,13,12,10,8,13,6,13],bw=(w-44)/10,py=v=>X(v,0,16,h-40,10);let o='';for(const v of[0,5,10,15])o+=H(34,w-10,py(v))+T(28,py(v)+4,v,'end')
+o+=P.map((v,i)=>`<path d="M${35+i*bw} ${h-40}V${py(v)+4}q0-4 4-4h${bw-10}q4 0 4 4V${h-40}z" fill="var(--p)" data-t="Percentil ${i*10} a ${i*10+10}: ${v} casos"/>`).join('')
+o+=`<path d="M34 ${py(9.8)}H${w-10}" stroke="var(--hot)" stroke-width="2" stroke-dasharray="5 4"/>`+T(w-10,py(15)-4+14,'Línea: lo esperado por azar','end','k')+T(34,h-20,'Movimiento normal','start')+T(w-10,h-20,'Movimiento inusual','end')+T(34,h-3,'Número de casos por decil','start');s.innerHTML=o;hov(s)
+s=$('anu');w=s.clientWidth;const Y={},yf=new Date(I.at(-1).t).getUTCFullYear(),ny=yf-2011;for(let y=2012;y<=yf;y++)Y[y]=[0,0];for(const q of Q)if(q.igp&&km(q.la,q.lo,-12.05,-77.05)<=150){const y=new Date(q.t).getUTCFullYear();if(Y[y])Y[y][q.m>=4?0:1]++}
+const mx=Math.max(120,...Object.values(Y).map(v=>v[0]+v[1])),b2=(w-44)/ny,p2=v=>X(v,0,mx,h-26,10);o='';for(const v of[0,40,80,120])o+=H(34,w-10,p2(v))+T(28,p2(v)+4,v,'end')
+Object.entries(Y).forEach(([y,[a,b]],i)=>{const x=36+i*b2,t=`data-t="${y}: ${a} de M 4 o más y ${b} menores"`;o+=`<rect x="${x}" y="${p2(a)}" width="${b2-4}" height="${p2(0)-p2(a)}" fill="var(--p)" ${t}/><rect x="${x}" y="${p2(a+b)}" width="${b2-4}" height="${Math.max(0,p2(a)-p2(a+b)-2)}" fill="var(--edge)" opacity=".55" ${t}/>`;if(i%2==0)o+=T(x+b2/2-2,h-6,w<420?"'"+y.slice(2):y)});s.innerHTML=o;hov(s)}
+const tabla=()=>{const N={AREQ:'Arequipa',PCCL:'Arica interior',LHYO:'Huancayo',LTAC:'Tacna',SJUA:'Marcona',PTIN:'Chala'}
+$('sal').innerHTML=G.saltos.filter(j=>N[j.id]).map(j=>`<div style="display:grid;grid-template-columns:9.5em 1fr 4.6em;gap:10px;align-items:center;margin:7px 0;font-size:14px"><span><b>${N[j.id]}</b><br>M ${f(j.m,1)}, ${j.d.slice(0,4)}, a ${j.km} km</span><span><i style="display:block;height:14px;border-radius:0 4px 4px 0;background:var(--hot);width:${Math.max(.8,j.h/535*100)}%"></i></span><span>${j.h} mm</span></div>`).join('')
+$('tab').tBodies[0].innerHTML=[...E].sort((a,b)=>b.la-a.la).map(e=>`<tr><td>${esc(e.n)}${e.pos?', tras Pisco 2007':''}</td><td class="r">${f(e.ve,1)}</td><td class="r">${f(e.vn,1)}</td><td>${Math.floor(e.t0)}-${Math.floor(e.t1)}</td><td>${e.f=='NGL'?'Nevada':'ISTerre'}</td></tr>`).join('')}
+const vivo=async()=>{const u=I.at(-1).t,iso=new Date(u+6e4).toISOString().slice(0,19)
+try{const j=await(await J(`https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlat=-19&maxlat=0.5&minlon=-83&maxlon=-68.5&limit=1000&start=${iso}`)).json()
+const N=j.features.map(({properties:p})=>({t:Date.parse(p.time),la:+p.lat,lo:+p.lon,z:+p.depth,m:+p.mag,r:p.flynn_region+(p.auth=='LIM'?' (IGP vía EMSC)':' (EMSC)')})).filter(q=>q.t>u&&isFinite(q.la+q.lo+q.z+q.m));Q=I.concat(N).sort((a,b)=>a.t-b.t)
+$('corte').textContent=fch(Date.now())+' (hora de Lima)';$('vivo').textContent=N.length==1?'Incluye 1 sismo nuevo leído en vivo de EMSC.':N.length?`Incluye ${f(N.length)} sismos nuevos leídos en vivo de EMSC.`:'Sin sismos nuevos desde el último reporte del IGP.';sis()}catch(e){$('corte').textContent=fch(u)+' (hora de Lima)';$('vivo').textContent=PUB?'No se pudo leer EMSC en vivo: se muestran los reportes del IGP.':'Esta copia no se actualiza sola.'}}
+const todo=()=>{$('nr').textContent=f(I.length);base();sis();pair();corte();bars()}
+;(async()=>{try{const[m,g,c]=await Promise.all([J('mapa.json').then(r=>r.json()),J('gps.json').then(r=>r.json()),(PUB?J(RAW).catch(()=>J('sismos_igp.csv')):J('sismos_igp.csv')).then(r=>r.text())]);M=m;G=g;E=g.est
+I=Q=c.trim().split(/\r?\n/).slice(1).map(l=>{const p=l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map(x=>x.replace(/,$/,'').replace(/^"|"$/g,''));return{t:Date.parse(p[0]),la:+p[1],lo:+p[2],z:+p[3],m:+p[4],r:p[5],igp:1}})
+const op=[...E].sort((a,b)=>b.la-a.la).map(e=>`<option value="${e.id}">${esc(e.n)}</option>`).join('');$('a').innerHTML=$('b').innerHTML=op
+const go=d=>{if(d?.sel){sel=d.sel;for(const k of['per','mag','zona'])if(d[k])$(k).value=d[k]}map.fitBounds(Z[$('zona').value],{animate:false});tabla();todo();vivo();if(PUB)setInterval(vivo,3e5)}
+const h=self.claude?.hot;h?.snapshot?.(()=>({sel,per:$('per').value,mag:$('mag').value,zona:$('zona').value}));h?.ready?h.ready(go):go()
+$('per').onchange=$('mag').onchange=$('gr').onchange=sis;$('flechas').onchange=gps;$('zona').onchange=e=>map.fitBounds(Z[e.target.value],{animate:false})
+$('a').onchange=e=>{sel[0]=e.target.value;pair()};$('b').onchange=e=>{sel[1]=e.target.value;pair()};map.on('zoomend',gps);hov($('ser'))
+let w=innerWidth;addEventListener('resize',()=>{if(w!=innerWidth){w=innerWidth;pair();corte();bars()}})
+const mo=new MutationObserver(todo);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',todo)}catch(e){$('vivo').textContent='No se pudieron cargar los datos.';console.error(e)}})()
+}</script></body></html>
